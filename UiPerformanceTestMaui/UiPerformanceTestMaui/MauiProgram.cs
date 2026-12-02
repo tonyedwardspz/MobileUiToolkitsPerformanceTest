@@ -1,6 +1,7 @@
 ﻿using MauiSkiaUi;
 using DrawnUi.Draw;
 using Microsoft.Extensions.Logging;
+using UiPerformanceTestMaui.Utils;
 
 namespace UiPerformanceTestMaui;
 
@@ -23,6 +24,10 @@ public static class MauiProgram
         // accelerated canvas first gets its size, at a run-loop point that varies; turn it off so the
         // benchmark times exactly the first GPU frame.
         Super.IsPrerenderingEnabled = false;
+
+#if ANDROID
+        builder.ConfigureMauiHandlers(handlers => handlers.AddHandler<TableCellLabel, TableCellLabelHandler>());
+#endif
 
 #if DEBUG
         builder.Logging.AddDebug();

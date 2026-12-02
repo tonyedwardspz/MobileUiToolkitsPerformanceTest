@@ -241,9 +241,11 @@ public class LocationGridTest : LocationGridTestBasePage
         grid.AddWithSpan(storeNameLabel, row, 0, employeeCount);
     }
 
-    private static Label CreateStoreLabel(string text) => new()
+    // Cells are TableCellLabel, which the implicit Label style does not reach, so each sets its font family.
+    private static Label CreateStoreLabel(string text) => new TableCellLabel
     {
         Text = text,
+        FontFamily = MauiSkiaExtensions.RegularFontAlias,
         FontSize = 14,
         FontAttributes = FontAttributes.Bold,
         TextColor = Colors.Black,
@@ -255,9 +257,10 @@ public class LocationGridTest : LocationGridTestBasePage
         Padding = new Thickness(24, 0, 0, 0)
     };
 
-    private static Label CreateLabel(string text) => new()
+    private static Label CreateLabel(string text) => new TableCellLabel
     {
         Text = text,
+        FontFamily = MauiSkiaExtensions.RegularFontAlias,
         FontSize = 13,
         TextColor = Colors.Black,
         VerticalOptions = LayoutOptions.Fill,
@@ -269,9 +272,10 @@ public class LocationGridTest : LocationGridTestBasePage
 
     // The name cell has no container: this label fills the cell and paints its background, and the avatar
     // sits over the label's left padding. A long name is cut at the cell edge.
-    private static Label CreateNameLabel(string name) => new()
+    private static Label CreateNameLabel(string name) => new TableCellLabel
     {
         Text = name,
+        FontFamily = MauiSkiaExtensions.RegularFontAlias,
         FontSize = 13,
         FontAttributes = FontAttributes.Bold,
         TextColor = Colors.Black,
@@ -314,17 +318,7 @@ public class LocationGridTest : LocationGridTestBasePage
 
 
         // Store name label spanning all rows
-        var storeNameLabel = new Label
-        {
-            Text = schedule.Store,
-            FontSize = 14,
-            FontAttributes = FontAttributes.Bold,
-            TextColor = Colors.Black,
-            VerticalTextAlignment = TextAlignment.Center,
-            HorizontalTextAlignment = TextAlignment.Center,
-            BackgroundColor = Colors.White,
-            Padding = new Thickness(24, 0, 0, 0)
-        };
+        var storeNameLabel = CreateStoreLabel(schedule.Store);
         AddAtBounds(absoluteLayout, storeNameLabel, new Rect(1, positionY, col0Width, totalHeight));
 
         // Create employee rows
