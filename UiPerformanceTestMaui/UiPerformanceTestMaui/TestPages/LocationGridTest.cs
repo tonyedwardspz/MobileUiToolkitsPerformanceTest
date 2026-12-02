@@ -147,6 +147,9 @@ public class LocationGridTest : LocationGridTestBasePage
                 FontAttributes = FontAttributes.Bold,
                 TextColor = Colors.Black,
                 VerticalOptions = LayoutOptions.Center,
+                // Not Fill in either direction, so the label is not measured again when it is arranged.
+                // A horizontal stack ignores the horizontal option when placing it.
+                HorizontalOptions = LayoutOptions.Start,
                 LineBreakMode = LineBreakMode.TailTruncation
             };
             nameContainer.Children.Add(nameLabel);
@@ -177,6 +180,17 @@ public class LocationGridTest : LocationGridTestBasePage
         HorizontalTextAlignment = TextAlignment.Center,
         BackgroundColor = Colors.White
     };
+
+    // Sets the explicit size along with the bounds: with both width and height explicit, a Label is measured
+    // once at its final size instead of being measured again when it is arranged.
+    private static void AddAtBounds(AbsoluteLayout absoluteLayout, View view, Rect bounds)
+    {
+        view.WidthRequest = bounds.Width;
+        view.HeightRequest = bounds.Height;
+        AbsoluteLayout.SetLayoutFlags(view, AbsoluteLayoutFlags.None);
+        AbsoluteLayout.SetLayoutBounds(view, bounds);
+        absoluteLayout.Children.Add(view);
+    }
 
     public static int AddEmployeeAbsoluteLayoutRow(AbsoluteLayout absoluteLayout,
         int positionY,
@@ -211,9 +225,7 @@ public class LocationGridTest : LocationGridTestBasePage
             BackgroundColor = Colors.White,
             Padding = new Thickness(24, 0, 0, 0)
         };
-        AbsoluteLayout.SetLayoutFlags(storeNameLabel, AbsoluteLayoutFlags.None);
-        AbsoluteLayout.SetLayoutBounds(storeNameLabel, new Rect(1, positionY, col0Width, totalHeight));
-        absoluteLayout.Children.Add(storeNameLabel);
+        AddAtBounds(absoluteLayout, storeNameLabel, new Rect(1, positionY, col0Width, totalHeight));
 
         // Create employee rows
         var col1StartX = 1 + col0Width + 1; // Start after border, store name column and 1px spacer
@@ -242,29 +254,22 @@ public class LocationGridTest : LocationGridTestBasePage
                 FontAttributes = FontAttributes.Bold,
                 TextColor = Colors.Black,
                 VerticalOptions = LayoutOptions.Center,
+                HorizontalOptions = LayoutOptions.Start,
                 LineBreakMode = LineBreakMode.TailTruncation
             };
             nameContainer.Children.Add(nameLabel);
 
-            AbsoluteLayout.SetLayoutFlags(nameContainer, AbsoluteLayoutFlags.None);
-            AbsoluteLayout.SetLayoutBounds(nameContainer, new Rect(col1StartX, rowY, col1Width, rowHeight));
-            absoluteLayout.Children.Add(nameContainer);
+            AddAtBounds(absoluteLayout, nameContainer, new Rect(col1StartX, rowY, col1Width, rowHeight));
 
             // Start time
-            var startTimeLabel = CreateLabel(employee.StartTime);
-            startTimeLabel.HeightRequest = rowHeight;
             var col2StartX = col1StartX + col1Width + 1; // Add 1px column spacer
-            AbsoluteLayout.SetLayoutFlags(startTimeLabel, AbsoluteLayoutFlags.None);
-            AbsoluteLayout.SetLayoutBounds(startTimeLabel, new Rect(col2StartX, rowY, col2Width, rowHeight));
-            absoluteLayout.Children.Add(startTimeLabel);
+            AddAtBounds(absoluteLayout, CreateLabel(employee.StartTime),
+                new Rect(col2StartX, rowY, col2Width, rowHeight));
 
             // End time
-            var endTimeLabel = CreateLabel(employee.EndTime);
-            endTimeLabel.HeightRequest = rowHeight;
             var col3StartX = col2StartX + col2Width + 1; // Add 1px column spacer
-            AbsoluteLayout.SetLayoutFlags(endTimeLabel, AbsoluteLayoutFlags.None);
-            AbsoluteLayout.SetLayoutBounds(endTimeLabel, new Rect(col3StartX, rowY, col3Width, rowHeight));
-            absoluteLayout.Children.Add(endTimeLabel);
+            AddAtBounds(absoluteLayout, CreateLabel(employee.EndTime),
+                new Rect(col3StartX, rowY, col3Width, rowHeight));
         }
 
         return totalHeight;
