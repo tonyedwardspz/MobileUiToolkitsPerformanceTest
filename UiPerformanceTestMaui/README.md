@@ -91,6 +91,7 @@ MAUI major version is tied to the **.NET SDK major**:
 | `UseMaui` | Always `true` — enables the MAUI SDK |
 | `UseMauiVersion` | Major version: `10`, `11`, … |
 | `MauiVersion` | `Microsoft.Maui.Controls` package version for that major |
+| `MauiEnableFullReadyToRun` | Set to `true` for MAUI 11: Android Release builds precompile all code instead of only the methods in MAUI's startup profiles (larger APK, slower build) |
 | `Profiling` | When `true`, enables diagnostic ports (`DiagnosticPort` / `DiagnosticAddress` / …) for tracing |
 
 ## Developing in the IDE

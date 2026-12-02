@@ -50,6 +50,10 @@
     <PropertyGroup Condition="'$(UseMauiVersion)' == '11'">
         <MauiVersion>11.0.10</MauiVersion>
         <ExtensionsLoggingVersion>11.0.0</ExtensionsLoggingVersion>
+        <!-- By default MAUI 11 Android Release builds precompile (ReadyToRun) only the methods in MAUI's own
+             startup profiles and JIT-compile the rest on first use. Precompile everything, so the first run of
+             a test does not include JIT time. The APK is larger and the build slower. -->
+        <MauiEnableFullReadyToRun>true</MauiEnableFullReadyToRun>
     </PropertyGroup>
 
     <Target Name="ValidateMauiVersion" BeforeTargets="CollectPackageReferences;PrepareForBuild;Restore">
