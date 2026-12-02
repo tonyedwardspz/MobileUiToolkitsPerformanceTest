@@ -9,8 +9,9 @@ public class LocationGridTest : LocationGridTestBasePage
 {
     private const double AvatarSize = 24;
     private const double AvatarInset = 12;
-    // Avatar inset, avatar, then 12 of spacing: where the name text starts in its cell.
-    private const double NameTextInset = AvatarInset + AvatarSize + 12;
+    private const double AvatarSpacing = 12;
+    // Where the name text starts in its cell when the avatar is a separate image over the label's padding.
+    private const double NameTextInset = AvatarInset + AvatarSize + AvatarSpacing;
 
     protected override string PageTitle => "Location Grid (MAUI Controls)";
 
@@ -150,12 +151,7 @@ public class LocationGridTest : LocationGridTestBasePage
         var endTimes = new Label[rowCount];
         for (var i = 0; i < rowCount; i++)
         {
-            grid.Add(names[i] = CreateNameLabel(string.Empty), 1, i);
-
-            var avatar = MauiSkiaExtensions.CreateMauiAvatarImage(size: AvatarSize);
-            avatar.HorizontalOptions = LayoutOptions.Start;
-            avatar.Margin = new Thickness(AvatarInset, 0, 0, 0);
-            grid.Add(avatar, 1, i);
+            names[i] = AddNameCell(grid, string.Empty, i);
 
             grid.Add(startTimes[i] = CreateLabel(string.Empty), 2, i);
             grid.Add(endTimes[i] = CreateLabel(string.Empty), 3, i);
@@ -219,13 +215,7 @@ public class LocationGridTest : LocationGridTestBasePage
         {
             var employee = schedule.EmployeeSchedules[i];
 
-            // Employee name, then the avatar in the same cell so it draws on top of the label
-            grid.Add(CreateNameLabel(employee.Name), 1, row + i);
-
-            var avatar = MauiSkiaExtensions.CreateMauiAvatarImage(size: AvatarSize);
-            avatar.HorizontalOptions = LayoutOptions.Start;
-            avatar.Margin = new Thickness(AvatarInset, 0, 0, 0);
-            grid.Add(avatar, 1, row + i);
+            AddNameCell(grid, employee.Name, row + i);
 
             // Start time
             var startTimeLabel = CreateLabel(employee.StartTime);
@@ -270,8 +260,9 @@ public class LocationGridTest : LocationGridTestBasePage
         BackgroundColor = Colors.White
     };
 
-    // The name cell has no container: this label fills the cell and paints its background, and the avatar
-    // sits over the label's left padding. A long name is cut at the cell edge.
+    // The name cell has no container: this label fills the cell and paints its background. On Android the label
+    // draws the avatar itself; elsewhere AddNameCell puts an image over the label's left padding. A long name is
+    // cut at the cell edge.
     private static Label CreateNameLabel(string name) => new TableCellLabel
     {
         Text = name,
@@ -282,8 +273,26 @@ public class LocationGridTest : LocationGridTestBasePage
         VerticalTextAlignment = TextAlignment.Center,
         LineBreakMode = LineBreakMode.NoWrap,
         BackgroundColor = Colors.White,
-        Padding = new Thickness(NameTextInset, 0, 0, 0)
+        Icon = MauiSkiaExtensions.NoPhotoFileName,
+        IconSize = AvatarSize,
+        IconSpacing = AvatarSpacing,
+        Padding = new Thickness(TableCellLabel.DrawsIcon ? AvatarInset : NameTextInset, 0, 0, 0)
     };
+
+    private static Label AddNameCell(Grid grid, string name, int row)
+    {
+        var label = CreateNameLabel(name);
+        grid.Add(label, 1, row);
+        if (!TableCellLabel.DrawsIcon)
+        {
+            var avatar = MauiSkiaExtensions.CreateMauiAvatarImage(size: AvatarSize);
+            avatar.HorizontalOptions = LayoutOptions.Start;
+            avatar.Margin = new Thickness(AvatarInset, 0, 0, 0);
+            grid.Add(avatar, 1, row);
+        }
+
+        return label;
+    }
 
     // Sets the explicit size along with the bounds: with both width and height explicit, a Label is measured
     // once at its final size instead of being measured again when it is arranged.
@@ -328,11 +337,14 @@ public class LocationGridTest : LocationGridTestBasePage
             var employee = schedule.EmployeeSchedules[i];
             var rowY = positionY+i * (rowHeight + 1); // Account for 1px row spacing
 
-            // Employee name, then the avatar over the label's left padding
+            // Employee name; the avatar is a separate image where the cell does not draw it
             AddAtBounds(absoluteLayout, CreateNameLabel(employee.Name),
                 new Rect(col1StartX, rowY, col1Width, rowHeight));
-            AddAtBounds(absoluteLayout, MauiSkiaExtensions.CreateMauiAvatarImage(size: AvatarSize),
-                new Rect(col1StartX + AvatarInset, rowY + (rowHeight - AvatarSize) / 2, AvatarSize, AvatarSize));
+            if (!TableCellLabel.DrawsIcon)
+            {
+                AddAtBounds(absoluteLayout, MauiSkiaExtensions.CreateMauiAvatarImage(size: AvatarSize),
+                    new Rect(col1StartX + AvatarInset, rowY + (rowHeight - AvatarSize) / 2, AvatarSize, AvatarSize));
+            }
 
             // Start time
             var col2StartX = col1StartX + col1Width + 1; // Add 1px column spacer

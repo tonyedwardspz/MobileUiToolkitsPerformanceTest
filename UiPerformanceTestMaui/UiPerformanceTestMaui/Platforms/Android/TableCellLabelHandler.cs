@@ -1,5 +1,6 @@
 using Android.Views;
 using AndroidX.AppCompat.Widget;
+using AndroidX.Core.Content;
 using Microsoft.Maui.Handlers;
 using Microsoft.Maui.Platform;
 using LayoutAlignment = Microsoft.Maui.Primitives.LayoutAlignment;
@@ -23,7 +24,10 @@ public class TableCellLabelHandler : LabelHandler
             [nameof(ILabel.Padding)] = MapPadding,
             [nameof(Label.LineBreakMode)] = static (handler, label) => Label.MapLineBreakMode(handler, (Label)label),
             [nameof(ILabel.Background)] = static (handler, label) => handler.PlatformView.UpdateBackground(label.Background),
+            [nameof(TableCellLabel.Icon)] = MapIcon,
         };
+
+    private static readonly Dictionary<string, int> IconIds = new(StringComparer.Ordinal);
 
     // Pixel size of the last exact measure, or -1 when the last measure was not exact.
     private int _exactWidth = -1;
@@ -35,6 +39,30 @@ public class TableCellLabelHandler : LabelHandler
 
     // Not MauiTextView: that reports every layout back to managed code, which a cell has no use for.
     protected override AppCompatTextView CreatePlatformView() => new(Context);
+
+    // The icon is the TextView's start drawable, so a cell with an icon is still one native view.
+    private static void MapIcon(ILabelHandler handler, ILabel label)
+    {
+        if (label is not TableCellLabel { Icon: { } icon } cell)
+            return;
+
+        var textView = handler.PlatformView;
+        var context = textView.Context!;
+        if (!IconIds.TryGetValue(icon, out var id))
+            IconIds[icon] = id = context.GetDrawableId(icon);
+        if (id == 0)
+            return;
+
+        // One drawable per cell, because each carries its own bounds; they share the decoded bitmap.
+        using var drawable = ContextCompat.GetDrawable(context, id);
+        if (drawable is null)
+            return;
+
+        var size = (int)context.ToPixels(cell.IconSize);
+        drawable.SetBounds(0, 0, size, size);
+        textView.SetCompoundDrawablesRelative(drawable, null, null, null);
+        textView.CompoundDrawablePadding = (int)context.ToPixels(cell.IconSpacing);
+    }
 
     public override Size GetDesiredSize(double widthConstraint, double heightConstraint)
     {
