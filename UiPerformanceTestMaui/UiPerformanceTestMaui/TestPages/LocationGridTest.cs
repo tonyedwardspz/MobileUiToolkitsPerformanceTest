@@ -7,6 +7,11 @@ namespace UiPerformanceTestMaui.TestPages;
 
 public class LocationGridTest : LocationGridTestBasePage
 {
+    private const double AvatarSize = 24;
+    private const double AvatarInset = 12;
+    // Avatar inset, avatar, then 12 of spacing: where the name text starts in its cell.
+    private const double NameTextInset = AvatarInset + AvatarSize + 12;
+
     protected override string PageTitle => "Location Grid (MAUI Controls)";
 
     protected override ICollection<TestSpec> Tests => new List<TestSpec>
@@ -139,33 +144,13 @@ public class LocationGridTest : LocationGridTestBasePage
         {
             var employee = schedule.EmployeeSchedules[i];
 
-            // Avatar and name container
-            var nameContainer = new HorizontalStackLayout
-            {
-                HeightRequest = rowHeight,
-                Spacing = 12,
-                Padding = new Thickness(12, 0, 4, 0),
-                VerticalOptions = LayoutOptions.Fill,
-                BackgroundColor = Colors.White
-            };
+            // Employee name, then the avatar in the same cell so it draws on top of the label
+            grid.Add(CreateNameLabel(employee.Name), 1, row + i);
 
-            nameContainer.Children.Add(MauiSkiaExtensions.CreateMauiAvatarImage());
-
-            // Employee name
-            var nameLabel = new Label
-            {
-                Text = employee.Name,
-                FontSize = 13,
-                FontAttributes = FontAttributes.Bold,
-                TextColor = Colors.Black,
-                VerticalOptions = LayoutOptions.Center,
-                // Not Fill in either direction, so the label is not measured again when it is arranged.
-                // A horizontal stack ignores the horizontal option when placing it.
-                HorizontalOptions = LayoutOptions.Start,
-                LineBreakMode = LineBreakMode.TailTruncation
-            };
-            nameContainer.Children.Add(nameLabel);
-            grid.Add(nameContainer, 1, row + i);
+            var avatar = MauiSkiaExtensions.CreateMauiAvatarImage(size: AvatarSize);
+            avatar.HorizontalOptions = LayoutOptions.Start;
+            avatar.Margin = new Thickness(AvatarInset, 0, 0, 0);
+            grid.Add(avatar, 1, row + i);
 
             // Start time
             var startTimeLabel = CreateLabel(employee.StartTime);
@@ -191,6 +176,20 @@ public class LocationGridTest : LocationGridTestBasePage
         VerticalTextAlignment = TextAlignment.Center,
         HorizontalTextAlignment = TextAlignment.Center,
         BackgroundColor = Colors.White
+    };
+
+    // The name cell has no container: this label fills the cell and paints its background, and the avatar
+    // sits over the label's left padding. A long name is cut at the cell edge.
+    private static Label CreateNameLabel(string name) => new()
+    {
+        Text = name,
+        FontSize = 13,
+        FontAttributes = FontAttributes.Bold,
+        TextColor = Colors.Black,
+        VerticalTextAlignment = TextAlignment.Center,
+        LineBreakMode = LineBreakMode.NoWrap,
+        BackgroundColor = Colors.White,
+        Padding = new Thickness(NameTextInset, 0, 0, 0)
     };
 
     // Sets the explicit size along with the bounds: with both width and height explicit, a Label is measured
@@ -219,7 +218,7 @@ public class LocationGridTest : LocationGridTestBasePage
         // Account for 1px spacing between columns (3 spacers)
         var availableWidth = totalWidth - 2 - 3; // Subtract 1px border on each side and column spacers
         var col0Width = availableWidth * 2.0 / 6.0; // Store name
-        var col1Width = availableWidth * 2.0 / 6.0; // Name container
+        var col1Width = availableWidth * 2.0 / 6.0; // Name and avatar
         var col2Width = availableWidth * 1.0 / 6.0; // Start time
         var col3Width = availableWidth * 1.0 / 6.0; // End time
 
@@ -246,32 +245,11 @@ public class LocationGridTest : LocationGridTestBasePage
             var employee = schedule.EmployeeSchedules[i];
             var rowY = positionY+i * (rowHeight + 1); // Account for 1px row spacing
 
-            // Avatar and name container
-            var nameContainer = new HorizontalStackLayout
-            {
-                HeightRequest = rowHeight,
-                Spacing = 12,
-                Padding = new Thickness(12, 0, 4, 0),
-                VerticalOptions = LayoutOptions.Fill,
-                BackgroundColor = Colors.White
-            };
-
-            nameContainer.Children.Add(MauiSkiaExtensions.CreateMauiAvatarImage());
-
-            // Employee name
-            var nameLabel = new Label
-            {
-                Text = employee.Name,
-                FontSize = 13,
-                FontAttributes = FontAttributes.Bold,
-                TextColor = Colors.Black,
-                VerticalOptions = LayoutOptions.Center,
-                HorizontalOptions = LayoutOptions.Start,
-                LineBreakMode = LineBreakMode.TailTruncation
-            };
-            nameContainer.Children.Add(nameLabel);
-
-            AddAtBounds(absoluteLayout, nameContainer, new Rect(col1StartX, rowY, col1Width, rowHeight));
+            // Employee name, then the avatar over the label's left padding
+            AddAtBounds(absoluteLayout, CreateNameLabel(employee.Name),
+                new Rect(col1StartX, rowY, col1Width, rowHeight));
+            AddAtBounds(absoluteLayout, MauiSkiaExtensions.CreateMauiAvatarImage(size: AvatarSize),
+                new Rect(col1StartX + AvatarInset, rowY + (rowHeight - AvatarSize) / 2, AvatarSize, AvatarSize));
 
             // Start time
             var col2StartX = col1StartX + col1Width + 1; // Add 1px column spacer
