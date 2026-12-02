@@ -62,6 +62,7 @@ public static class MauiSkiaExtensions
     private static readonly Dictionary<string, SKBitmap> ImageCache = new(StringComparer.Ordinal);
     private static readonly Dictionary<string, SKImage> SkImageCache = new(StringComparer.Ordinal);
     private static readonly Dictionary<string, ImageSource> ImageSourceCache = new(StringComparer.Ordinal);
+    private static readonly Dictionary<string, ImageSource> FileImageSourceCache = new(StringComparer.Ordinal);
     private static readonly object CacheLock = new();
 
     /// <summary>
@@ -222,18 +223,39 @@ public static class MauiSkiaExtensions
     }
 
     /// <summary>
-    /// Creates a MAUI <see cref="Image"/> avatar using the preloaded shared <see cref="ImageSource"/>.
+    /// Returns a shared file-based MAUI <see cref="ImageSource"/>. On Android a file source resolves to the
+    /// drawable resource and is set synchronously; a stream source has no cache key, so every
+    /// <see cref="Image"/> decodes it again in the background.
+    /// </summary>
+    /// <param name="fileName">Image file name, such as <see cref="NoPhotoFileName"/>.</param>
+    /// <returns>A reusable <see cref="ImageSource"/>.</returns>
+    public static ImageSource GetOrCreateMauiFileImageSource(string fileName)
+    {
+        lock (CacheLock)
+        {
+            if (!FileImageSourceCache.TryGetValue(fileName, out var source))
+            {
+                source = ImageSource.FromFile(fileName);
+                FileImageSourceCache[fileName] = source;
+            }
+
+            return source;
+        }
+    }
+
+    /// <summary>
+    /// Creates a MAUI <see cref="Image"/> avatar using the shared file-based <see cref="ImageSource"/>.
     /// </summary>
     /// <param name="fileName">Image file name, such as <see cref="NoPhotoFileName"/>.</param>
     /// <param name="size">Avatar width and height in logical pixels.</param>
-    /// <returns>A configured <see cref="Image"/> ready to display the cached source.</returns>
+    /// <returns>A configured <see cref="Image"/> ready to display the shared source.</returns>
     public static Image CreateMauiAvatarImage(string fileName = NoPhotoFileName, double size = 24) =>
         new()
         {
             WidthRequest = size,
             HeightRequest = size,
             VerticalOptions = LayoutOptions.Center,
-            Source = GetOrCreateMauiImageSource(fileName) ?? ImageSource.FromFile(fileName),
+            Source = GetOrCreateMauiFileImageSource(fileName),
         };
 
     /// <summary>
