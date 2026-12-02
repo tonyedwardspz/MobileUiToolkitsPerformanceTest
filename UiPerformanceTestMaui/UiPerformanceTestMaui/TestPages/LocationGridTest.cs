@@ -41,9 +41,12 @@ public class LocationGridTest : LocationGridTestBasePage
     private View GenerateSingleGrid()
     {
         var grid = CreateGrid();
+        grid.RowDefinitions = CreateRowDefinitions(Schedule!.Sum(s => s.EmployeeSchedules.Count), RowHeight);
+        var row = 0;
         foreach (var schedule in Schedule!)
         {
-            GenerateEmployeeRows(grid, schedule, RowHeight);
+            GenerateEmployeeRows(grid, schedule, row, RowHeight);
+            row += schedule.EmployeeSchedules.Count;
         }
 
         return new ScrollView { Content = grid};
@@ -91,17 +94,29 @@ public class LocationGridTest : LocationGridTestBasePage
         // Clear existing content
         var rowHeight = RowHeight;
         var grid = CreateGrid();
-        GenerateEmployeeRows(grid, schedule, rowHeight);
+        grid.RowDefinitions = CreateRowDefinitions(schedule.EmployeeSchedules.Count, rowHeight);
+        GenerateEmployeeRows(grid, schedule, 0, rowHeight);
 
         return grid;
     }
 
-    public static void GenerateEmployeeRows(Grid grid, LocationsScheduleVm schedule, int rowHeight)
+    // Built once and assigned: every RowDefinitions.Add makes the grid walk all the definitions added so far.
+    private static RowDefinitionCollection CreateRowDefinitions(int count, int rowHeight)
     {
-        var rowLenght = new GridLength(rowHeight, GridUnitType.Absolute);
+        var height = new GridLength(rowHeight, GridUnitType.Absolute);
+        var rows = new RowDefinition[count];
+        for (var i = 0; i < count; i++)
+            rows[i] = new RowDefinition(height);
 
-        var row = grid.RowDefinitions.Count;
+        return new RowDefinitionCollection(rows);
+    }
 
+    /// <summary>
+    /// Adds one store's rows to <paramref name="grid"/>, starting at <paramref name="row"/>.
+    /// The grid's row definitions must already cover them.
+    /// </summary>
+    public static void GenerateEmployeeRows(Grid grid, LocationsScheduleVm schedule, int row, int rowHeight)
+    {
         var employeeCount = schedule.EmployeeSchedules.Count;
 
         // Store name label
@@ -123,9 +138,6 @@ public class LocationGridTest : LocationGridTestBasePage
         for (var i = 0; i < employeeCount; i++)
         {
             var employee = schedule.EmployeeSchedules[i];
-
-            // Add row definition for employee row
-            grid.RowDefinitions.Add(new RowDefinition { Height = rowLenght });
 
             // Avatar and name container
             var nameContainer = new HorizontalStackLayout
