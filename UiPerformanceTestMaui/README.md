@@ -46,7 +46,7 @@ and shown on the main menu:
 
 | Page | Approach |
 |------|----------|
-| Location grid (MAUI) | Standard MAUI controls |
+| Location grid (MAUI) | Standard MAUI controls. Its **Generate CollectionView** test is virtualized (it builds only the visible stores), so it is not comparable with the full-table tests or the other apps |
 | Location grid (XAML) | XAML-defined layout |
 | Location grid (Skia) | SkiaSharp drawing |
 | Location grid (DrawnUi) | DrawnUi.Maui |

@@ -21,7 +21,9 @@ public class LocationGridTest : LocationGridTestBasePage
         new("Generate Grid layout", "Generate a VerticalStackLayout with one grid per data item", 
             GenerateScheduleGridLayout, PrepareTestEnvironment),
         new("Generate AbsoluteLayout", "Generate on AbsoluteLayout for all items", 
-            GenerateScheduleAbsoluteLayout, PrepareTestEnvironment)
+            GenerateScheduleAbsoluteLayout, PrepareTestEnvironment),
+        new("Generate CollectionView", "Generates a virtualized CollectionView with one item per store; only the visible stores are built",
+            GenerateScheduleCollectionView, PrepareTestEnvironment)
     };
 
     private Task GenerateSingleScheduleGrid()
@@ -40,6 +42,12 @@ public class LocationGridTest : LocationGridTestBasePage
     private Task GenerateScheduleAbsoluteLayout()
     {
         CreateAndAddViewToPage(GenerateAbsoluteLayout);
+        return Task.CompletedTask;
+    }
+
+    private Task GenerateScheduleCollectionView()
+    {
+        CreateAndAddViewToPage(GenerateCollectionView);
         return Task.CompletedTask;
     }
 
@@ -94,6 +102,86 @@ public class LocationGridTest : LocationGridTestBasePage
         return new ScrollView { Content = absoluteLayout };
     }
 
+    private View GenerateCollectionView()
+    {
+        var collectionView = new CollectionView
+        {
+            ItemsSource = Schedule,
+            ItemTemplate = new StoreCellTemplateSelector()
+        };
+
+        // The 1px top line. Each cell draws the lines to its left, right and below.
+        return new Grid
+        {
+            Padding = new Thickness(0, 1, 0, 0),
+            Background = Brush.LightGray,
+            Children = { collectionView }
+        };
+    }
+
+    // One template per employee count, so a recycled cell always has exactly the rows its next store needs.
+    private sealed class StoreCellTemplateSelector : DataTemplateSelector
+    {
+        private readonly Dictionary<int, DataTemplate> _templates = new();
+
+        protected override DataTemplate OnSelectTemplate(object item, BindableObject container)
+        {
+            var rowCount = ((LocationsScheduleVm)item).EmployeeSchedules.Count;
+            if (!_templates.TryGetValue(rowCount, out var template))
+            {
+                template = new DataTemplate(() => CreateStoreCell(rowCount));
+                _templates[rowCount] = template;
+            }
+
+            return template;
+        }
+    }
+
+    // A store's grid with empty labels. The texts are assigned when the list gives the cell its store, which
+    // is cheaper than a binding per label and lets a recycled cell be reused as it is.
+    private static Grid CreateStoreCell(int rowCount)
+    {
+        var grid = CreateGrid();
+        grid.Padding = new Thickness(1, 0, 1, 1);
+        grid.RowDefinitions = CreateRowDefinitions(rowCount, RowHeight);
+
+        var names = new Label[rowCount];
+        var startTimes = new Label[rowCount];
+        var endTimes = new Label[rowCount];
+        for (var i = 0; i < rowCount; i++)
+        {
+            grid.Add(names[i] = CreateNameLabel(string.Empty), 1, i);
+
+            var avatar = MauiSkiaExtensions.CreateMauiAvatarImage(size: AvatarSize);
+            avatar.HorizontalOptions = LayoutOptions.Start;
+            avatar.Margin = new Thickness(AvatarInset, 0, 0, 0);
+            grid.Add(avatar, 1, i);
+
+            grid.Add(startTimes[i] = CreateLabel(string.Empty), 2, i);
+            grid.Add(endTimes[i] = CreateLabel(string.Empty), 3, i);
+        }
+
+        var store = CreateStoreLabel(string.Empty);
+        grid.AddWithSpan(store, 0, 0, Math.Max(rowCount, 1));
+
+        grid.BindingContextChanged += (_, _) =>
+        {
+            if (grid.BindingContext is not LocationsScheduleVm schedule)
+                return;
+
+            store.Text = schedule.Store;
+            for (var i = 0; i < names.Length; i++)
+            {
+                var employee = schedule.EmployeeSchedules[i];
+                names[i].Text = employee.Name;
+                startTimes[i].Text = employee.StartTime;
+                endTimes[i].Text = employee.EndTime;
+            }
+        };
+
+        return grid;
+    }
+
     public static Grid GenerateScheduleGrid(LocationsScheduleVm schedule)
     {
         // Clear existing content
@@ -124,20 +212,7 @@ public class LocationGridTest : LocationGridTestBasePage
     {
         var employeeCount = schedule.EmployeeSchedules.Count;
 
-        // Store name label
-        var storeNameLabel = new Label
-        {
-            Text = schedule.Store,
-            FontSize = 14,
-            FontAttributes = FontAttributes.Bold,
-            TextColor = Colors.Black,
-            VerticalOptions = LayoutOptions.Fill,
-            HorizontalOptions = LayoutOptions.Fill,
-            VerticalTextAlignment = TextAlignment.Center,
-            HorizontalTextAlignment = TextAlignment.Center,
-            BackgroundColor = Colors.White,
-            Padding = new Thickness(24, 0, 0, 0)
-        };
+        var storeNameLabel = CreateStoreLabel(schedule.Store);
 
         // Create employee rows
         for (var i = 0; i < employeeCount; i++)
@@ -165,6 +240,20 @@ public class LocationGridTest : LocationGridTestBasePage
 
         grid.AddWithSpan(storeNameLabel, row, 0, employeeCount);
     }
+
+    private static Label CreateStoreLabel(string text) => new()
+    {
+        Text = text,
+        FontSize = 14,
+        FontAttributes = FontAttributes.Bold,
+        TextColor = Colors.Black,
+        VerticalOptions = LayoutOptions.Fill,
+        HorizontalOptions = LayoutOptions.Fill,
+        VerticalTextAlignment = TextAlignment.Center,
+        HorizontalTextAlignment = TextAlignment.Center,
+        BackgroundColor = Colors.White,
+        Padding = new Thickness(24, 0, 0, 0)
+    };
 
     private static Label CreateLabel(string text) => new()
     {
